@@ -1,0 +1,27 @@
+name: Offline replay parity
+on:
+  pull_request:
+    paths:
+      - neural-trace.sh
+      - tests/replay.sh
+      - tests/compare-embers.sh
+      - .github/workflows/offline-replay.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: bit-foundry-labs/embers-kernel
+          ref: dbdc0eaca144c92bd5018f30f1504f33ff36eaa6
+          path: embers
+          persist-credentials: false
+          sparse-checkout: experiments/scheduler-baseline/src
+      - run: bash tests/replay.sh
+      - run: bash tests/compare-embers.sh "$GITHUB_WORKSPACE/embers"
