@@ -28,6 +28,28 @@ chmod +x neural-trace.sh
 - `help` — show commands  
 - `exit` — quit  
 
+## Offline Embers replay
+
+Type `replay` at the prompt or run these examples from the shell.
+
+```bash
+bash neural-trace.sh replay
+bash neural-trace.sh replay - - -
+bash neural-trace.sh replay 7 7 99
+```
+
+Three synthetic jobs arrive together in order 9, 4, 7. Each needs one tick.
+Each hint is a positive ID of up to nine digits or `-` for silence.
+A missing or unavailable suggestion selects the first waiting job.
+The default example suggests 4 once. Job 9 waits one extra tick and
+job 7 keeps its place relative to 9. The baseline column shows the
+all-silent run from the same starting state.
+
+This small example follows the [Embers scheduling experiment](https://github.com/bit-foundry-labs/embers-kernel/pull/130).
+It has no live trace input, preemption, budget exhaustion or model calls.
+The shell replay path skips startup and does not read or write system reports.
+Run `bash tests/replay.sh` for the offline checks.
+
 ## AI Add-On (Optional)
 Neural Trace can use AI for analysis. To enable it, set your OpenAI API key as an environment variable before running the tool:
 

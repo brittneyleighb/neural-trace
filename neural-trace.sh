@@ -206,6 +206,7 @@ show_help() {
   echo "  ports     - show listening ports only"
   echo "  analyze   - ask AI to analyze the latest report"
   echo "  ask       - ask AI a custom question about the report"
+  echo "  replay    - explain a synthetic Embers schedule offline"
   echo "  clear     - clear the terminal"
   echo "  help      - show this help menu"
   echo "  secure    - run local  security checks and offer safe fixes"
@@ -258,6 +259,51 @@ security_check() {
   fi
 }
 
+# Fixed Embers example: each job arrives at zero and consumes one tick.
+# Compare the full run with a separate all-silent run, never a live queue.
+replay_schedule() {
+  local -a baseline=(9 4 7) pending=(9 4 7) next hints=("$@")
+  local tick hint chosen id reason
+  if (( $# == 0 )); then
+    hints=(4 - -)
+  elif (( $# != 3 )); then
+    echo "Usage: replay [hint0 hint1 hint2] (use - for silence)" >&2
+    return 2
+  fi
+  for hint in "${hints[@]}"; do
+    if [[ $hint != - && ! $hint =~ ^[1-9][0-9]{0,8}$ ]]; then
+      echo "Use - or a positive job ID of up to nine digits." >&2
+      return 2
+    fi
+  done
+
+  echo "Synthetic Embers replay | one tick each | initial order 9 4 7"
+  for tick in 0 1 2; do
+    hint=${hints[tick]}
+    chosen=${pending[0]}
+    reason="silent, used queue"
+    if [[ $hint != - ]]; then
+      reason="unavailable, used queue"
+      for id in "${pending[@]}"; do
+        if [[ $id == "$hint" ]]; then
+          chosen=$id
+          reason="accepted"
+          break
+        fi
+      done
+    fi
+    next=()
+    for id in "${pending[@]}"; do
+      if [[ $id != "$chosen" ]]; then
+        next+=("$id")
+      fi
+    done
+    printf 'tick=%s hint=%s selected=%s baseline=%s remaining=[%s] (%s)\n' \
+      "$tick" "$hint" "$chosen" "${baseline[tick]}" "${next[*]}" "$reason"
+    pending=("${next[@]}")
+  done
+}
+
 interactive_mode() {
   typewriter "Neural interface ready. Type 'help' to begin." 0.04
 
@@ -288,6 +334,10 @@ interactive_mode() {
         ask_ai
         ;;
 
+      replay)
+        replay_schedule
+        ;;
+
       clear)
         clear
         banner
@@ -316,6 +366,12 @@ interactive_mode() {
     esac
   done
 }
+
+if [[ ${1:-} == replay ]]; then
+  shift
+  replay_schedule "$@"
+  exit $?
+fi
 
 banner
 interactive_mode
